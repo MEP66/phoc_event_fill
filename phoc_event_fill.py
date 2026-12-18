@@ -113,7 +113,8 @@ class NewBrowserConnection():
         description_text = text_element.text
 
         email_match = re.search(r'Email:\s*(.*?)[\r\n]', description_text)
-        self.leader_email = email_match.group(1).strip() if email_match else ""
+        # Pull out just the email address, strip off whitespace, and covert to lower case for later searching
+        self.leader_email = email_match.group(1).strip().lower() if email_match else ""
 
         addtl_match = re.search(
             r'Move to "Additional event information" section below\s*\n(.*)',
@@ -149,8 +150,6 @@ class NewBrowserConnection():
 
         pattern = r'Move to (?:"|&quot;)Additional event information(?:"|&quot;) section below.*'
         html_text = re.sub(pattern, '', html_text, flags=re.IGNORECASE | re.DOTALL)
-
-        print(f'{html_text}')
 
         empty_fields = [
             r'Distance:\s*</(?i:strong)>\s*miles\s*<br>',
@@ -286,8 +285,13 @@ class NewBrowserConnection():
         email_lookup_element.clear()
         email_lookup_element.send_keys(self.leader_email)
 
-        # 5. Select the matching row, or halt cleanly if not found
-        row_locator = (By.XPATH, f'//table//tbody//tr[contains(., "{self.leader_email}")]')
+        # 5. Select the matching row, or halt cleanly if not found. The leader email was
+        #    previously converted to lower. Convert the table text to lower here for a
+        #    case insensitive search.
+        uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        lowercase = "abcdefghijklmnopqrstuvwxyz"
+        row_locator = (By.XPATH, f'//table//tbody//tr[contains(translate(., "{uppercase}", "{lowercase}"), "{self.leader_email}")]')
+
         try:
             row = WebDriverWait(
                 self.driver, 
@@ -368,7 +372,7 @@ def main():
         quit_request = True
 
     if not quit_request:
-        print(f'\nProcessing the event... Processing completes on the search of the leader email.')
+        print(f'\nProcessing the event... Processing completes without saving the event.')
         
         browser = NewBrowserConnection()
         browser.GetDefaultContext()
